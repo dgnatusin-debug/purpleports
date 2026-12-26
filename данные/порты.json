@@ -40,13 +40,13 @@
   },
   {
     "Ид": "юи-sv-2",
-    "Название": "Юи SV",
-    "Автор": "-",
-    "Описание": "Банк на Shigure ui - Synthesizer",
+    "Название": "Shigure Ui Synthesizer V 1.11.0",
+    "Автор": "Me",
+    "Описание": "Shigure Ui Synthesizer V port",
     "Теги": [
-      "SV",
-      "Jp",
-      "En"
+      "Synthesizer V",
+      "JP",
+      "EN"
     ],
     "Файл": "юи-sv-2.zip",
     "Картинка": "юи-sv-2.png",
