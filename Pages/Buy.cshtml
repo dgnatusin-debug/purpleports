@@ -1,0 +1,51 @@
+@page "/купить/{ид}"
+@model Porty.Pages.BuyModel
+@inject Porty.Хранилище Х
+@{
+    var п = Model.Порт!;
+    var н = Х.Настройки;
+    var курс = н.КурсДоллара > 0 ? н.КурсДоллара : 90;
+    var ценаUsd = Math.Round(п.Цена / курс, 2);
+    var заказСсылка = string.IsNullOrWhiteSpace(н.СсылкаНаЛичку) ? "/заказать" : н.СсылкаНаЛичку;
+    ViewData["Заголовок"] = $"Купить «{п.Название}» — {н.НазваниеСайта}";
+    ViewData["Описание"] = $"Купить порт «{п.Название}» за {п.Цена:0} ₽ (или ${ценаUsd}) и скачать архив банка.";
+    ViewData["Канон"] = $"{Х.АдресСайта(HttpContext)}/порт/{Uri.EscapeDataString(п.Ид)}";
+}
+
+<p class="подсказка"><a href="/">Каталог</a> → <a href="/порт/@Uri.EscapeDataString(п.Ид)">@п.Название</a> → Купить</p>
+
+<div class="панель">
+    <h1>Купить: @п.Название</h1>
+    <p class="тусклый">
+        Автор: <b>@п.Автор</b> · @Хранилище.ФорматРазмера(п.Размер) · скачали: @п.Скачивания
+    </p>
+    <p class="описание">@п.Описание</p>
+
+    <div class="панель-ряд" style="margin-top:18px;align-items:baseline">
+        <span style="font-size:30px;font-weight:800">@п.Цена.ToString("0") ₽</span>
+        <span class="подсказка">или ≈ $@ценаUsd.ToString("0.##") по курсу @курс.ToString("0.##") ₽ за $1 — один раз, скачивание своё навсегда</span>
+    </div>
+
+    <div class="панель-ряд" style="margin-top:16px">
+        <form method="post">
+            <input type="hidden" name="ид" value="@п.Ид" />
+            <input type="hidden" name="валюта" value="RUB" />
+            <button type="submit">Оплатить @п.Цена.ToString("0") ₽</button>
+        </form>
+        <form method="post">
+            <input type="hidden" name="ид" value="@п.Ид" />
+            <input type="hidden" name="валюта" value="USD" />
+            <button type="submit" class="кнопка-светлая">Оплатить $@ценаUsd.ToString("0.##")</button>
+        </form>
+    </div>
+
+    <p class="подсказка" style="margin-top:12px">
+        Можно платить в рублях или в долларах — доллары при оплате пересчитываются в рубли по курсу @курс.ToString("0.##") ₽ за $1.
+        Сейчас оплата в демо-режиме: нажатие кнопки сразу открывает скачивание (платёжный шлюз подключается отдельно).
+    </p>
+
+    <div class="панель-ряд" style="margin-top:16px">
+        <a class="кнопка кнопка-светлая" href="/подержать">Подержать автора</a>
+        <a class="кнопка кнопка-светлая" href="@заказСсылка" target="_blank" rel="noopener">Заказать порт</a>
+    </div>
+</div>

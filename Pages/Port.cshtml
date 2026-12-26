@@ -1,0 +1,83 @@
+@page "/порт/{ид}"
+@model Porty.Pages.PortModel
+@inject Porty.Хранилище Х
+@{
+    var п = Model.Порт!;
+    var н = Х.Настройки;
+    var адрес = Х.АдресСайта(HttpContext);
+    var заказСсылка = string.IsNullOrWhiteSpace(н.СсылкаНаЛичку) ? "/заказать" : н.СсылкаНаЛичку;
+    var описание = string.IsNullOrWhiteSpace(п.Описание)
+        ? $"{п.Название} — порт голосового банка для UTAU. Цена: {п.Цена:0} ₽."
+        : (п.Описание.Length > 160 ? п.Описание[..160] : п.Описание);
+    ViewData["Заголовок"] = $"{п.Название} — порт банка для UTAU | {н.НазваниеСайта}";
+    ViewData["Описание"] = описание;
+    ViewData["Канон"] = $"{адрес}/порт/{Uri.EscapeDataString(п.Ид)}";
+    ViewData["Картинка"] = string.IsNullOrEmpty(п.Картинка) ? null : $"{адрес}/картинки/{Uri.EscapeDataString(п.Картинка)}";
+}
+
+@section Head {
+<script type="application/ld+json">
+@Html.Raw(System.Text.Json.JsonSerializer.Serialize(new Dictionary<string, object?>
+{
+    ["@context"] = "https://schema.org",
+    ["@type"] = "SoftwareApplication",
+    ["name"] = п.Название,
+    ["description"] = описание,
+    ["applicationCategory"] = "AudioApplication",
+    ["operatingSystem"] = "Windows",
+    ["author"] = new Dictionary<string, object?> { ["@type"] = "Person", ["name"] = п.Автор },
+    ["datePublished"] = п.Добавлен.ToString("yyyy-MM-dd"),
+    ["fileSize"] = Хранилище.ФорматРазмера(п.Размер),
+    ["offers"] = new Dictionary<string, object?>
+    {
+        ["@type"] = "Offer",
+        ["price"] = п.Цена.ToString("0.##", System.Globalization.CultureInfo.InvariantCulture),
+        ["priceCurrency"] = "RUB",
+        ["availability"] = "https://schema.org/InStock"
+    }
+}, new System.Text.Json.JsonSerializerOptions { Encoder = System.Text.Encodings.Web.JavaScriptEncoder.UnsafeRelaxedJsonEscaping }))
+</script>
+}
+
+<p class="подсказка"><a href="/">Каталог</a> → @п.Название</p>
+
+<article class="ныходка">
+    <div class="панель">
+        <h1>@п.Название</h1>
+        <p class="тусклый">
+            Автор: <b>@п.Автор</b> · добавлен @п.Добавлен.ToString("dd.MM.yyyy") ·
+            @Хранилище.ФорматРазмера(п.Размер) · скачали: @п.Скачивания
+        </p>
+
+        @if (!string.IsNullOrEmpty(п.Картинка))
+        {
+            <img class="карточка-картинка" src="/картинки/@Uri.EscapeDataString(п.Картинка)" alt="@п.Название" style="border-radius:12px;max-height:420px;object-fit:contain" />
+        }
+
+        @if (!string.IsNullOrWhiteSpace(п.Описание))
+        {
+            <p class="описание">@п.Описание</p>
+        }
+
+        @if (п.Теги.Count > 0)
+        {
+            <div class="теги">
+                @foreach (var т in п.Теги)
+                {
+                    <a class="тег" href="/?тег=@Uri.EscapeDataString(т)">@т</a>
+                }
+            </div>
+        }
+
+        <div class="панель-ряд" style="margin-top:18px">
+            <a class="кнопка" href="/купить/@Uri.EscapeDataString(п.Ид)">Купить и скачать — @п.Цена.ToString("0") ₽</a>
+            <a class="кнопка кнопка-светлая" href="/подержать">Подержать автора</a>
+            <a class="кнопка кнопка-светлая" href="@заказСсылка" target="_blank" rel="noopener">Заказать порт</a>
+            @if (Админ.Вход(HttpContext, Х))
+            {
+                <a class="кнопка кнопка-светлая" href="/изменить/@Uri.EscapeDataString(п.Ид)">Изменить карточку</a>
+            }
+        </div>
+        <p class="подсказка">Оплата один раз — скачивание своё навсегда. Нужен другой порт? Закажи в личке.</p>
+    </div>
+</article>

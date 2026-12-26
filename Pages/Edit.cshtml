@@ -1,0 +1,80 @@
+@page "/изменить/{ид}"
+@model Porty.Pages.EditModel
+@inject Porty.Хранилище Х
+@{
+    var п = Model.Порт!;
+    ViewData["Заголовок"] = $"Изменить карточку — {п.Название}";
+}
+
+<p class="подсказка">
+    <a href="/порт/@Uri.EscapeDataString(п.Ид)">← страница порта</a> ·
+    <a href="/админ">в админку</a>
+</p>
+
+<h1>Изменить карточку</h1>
+<p class="тусклый">@п.Название · скачали: @п.Скачивания · добавлен @п.Добавлен.ToString("dd.MM.yyyy")</p>
+
+@if (Model.Ошибка is not null)
+{
+    <div class="ошибка">@Model.Ошибка</div>
+}
+
+<form method="post" enctype="multipart/form-data" class="панель">
+    <div class="поле">
+        <label asp-for="Название">Название порта *</label>
+        <input asp-for="Название" type="text" required maxlength="120" />
+    </div>
+    <div class="поле">
+        <label asp-for="Автор">Автор (ник) *</label>
+        <input asp-for="Автор" type="text" required maxlength="80" />
+    </div>
+    <div class="поле">
+        <label asp-for="Описание">Описание</label>
+        <textarea asp-for="Описание" maxlength="4000"></textarea>
+    </div>
+    <div class="поле">
+        <label asp-for="ТегиСтрока">Теги (через запятую)</label>
+        <input asp-for="ТегиСтрока" type="text" maxlength="200" />
+    </div>
+    <div class="поле">
+        <label asp-for="Цена">Цена, ₽ *</label>
+        <input asp-for="Цена" type="number" min="0" step="1" />
+    </div>
+
+    <div class="поле">
+        <label><input asp-for="Опубликован" type="checkbox" style="width:auto" /> Опубликован (виден в каталоге)</label>
+    </div>
+
+    <div class="поле">
+        <label asp-for="Картинка">Картинка-превью (заменить)</label>
+        <input type="file" asp-for="Картинка" accept=".png,.jpg,.jpeg,.webp,.gif" />
+        <div class="подсказка">
+            @if (!string.IsNullOrEmpty(п.Картинка))
+            {
+                <span>Сейчас: <a href="/картинки/@Uri.EscapeDataString(п.Картинка)" target="_blank">@п.Картинка</a>. </span>
+            }
+            else
+            {
+                <span>Сейчас картинки нет. </span>
+            }
+            Новую можно не выбирать — останется как есть.
+        </div>
+    </div>
+    @if (!string.IsNullOrEmpty(п.Картинка))
+    {
+        <div class="поле">
+            <label><input asp-for="УбратьКартинку" type="checkbox" style="width:auto" /> Убрать картинку совсем</label>
+        </div>
+    }
+
+    <div class="поле">
+        <label asp-for="НовыйФайл">Архив с банком (заменить)</label>
+        <input type="file" asp-for="НовыйФайл" accept=".zip,.rar,.7z" />
+        <div class="подсказка">Сейчас: @п.Файл · @Хранилище.ФорматРазмера(п.Размер). Новый файл выбирать не обязательно.</div>
+    </div>
+
+    <div class="панель-ряд">
+        <button type="submit">Сохранить изменения</button>
+        <a class="кнопка кнопка-светлая" href="/порт/@Uri.EscapeDataString(п.Ид)">Отмена</a>
+    </div>
+</form>

@@ -1,0 +1,73 @@
+@page "/загрузить"
+@model Porty.Pages.UploadModel
+@inject Porty.Хранилище Х
+@{
+    var н = Х.Настройки;
+    ViewData["Заголовок"] = $"Загрузить порт — {н.НазваниеСайта}";
+    ViewData["Описание"] = "Загрузить свой порт голосового банка для UTAU или Synthesizer V. Назови цену — и порт появится в каталоге.";
+    ViewData["Канон"] = $"{Х.АдресСайта(HttpContext)}/загрузить";
+}
+
+<h1>Загрузить порт</h1>
+<p class="тусклый">Выкладывай готовый порт банка (UTAU или Synthesizer V). Цену ставишь сам — примерно 100–200 ₽, по объёму работы.</p>
+
+@if (Model.Отправлено && Model.НовыйПорт is not null)
+{
+    <div class="хорошо">
+        <b>Готово!</b> Порт «@Model.НовыйПорт.Название» загружен, цена — @Model.НовыйПорт.Цена.ToString("0") ₽.
+        @if (Model.НовыйПорт.Опубликован)
+        {
+            <span> <a href="/порт/@Uri.EscapeDataString(Model.НовыйПорт.Ид)">Открыть страницу порта</a>.</span>
+        }
+        else
+        {
+            <span> Он появится в каталоге после проверки.</span>
+        }
+    </div>
+    <p><a class="кнопка кнопка-светлая" href="/загрузить">Загрузить ещё один</a></p>
+}
+else
+{
+    @if (Model.Ошибка is not null)
+    {
+        <div class="ошибка">@Model.Ошибка</div>
+    }
+
+    <form method="post" enctype="multipart/form-data" class="панель">
+        <div class="поле">
+            <label asp-for="Название">Название порта *</label>
+            <input asp-for="Название" type="text" required maxlength="120" placeholder="Например: Касане Тето — мягкий русский порт" />
+        </div>
+        <div class="поле">
+            <label asp-for="Автор">Автор (ник) *</label>
+            <input asp-for="Автор" type="text" required maxlength="80" />
+        </div>
+        <div class="поле">
+            <label asp-for="Описание">Описание</label>
+            <textarea asp-for="Описание" maxlength="4000" placeholder="Что внутри, для каких банков, как ставить…"></textarea>
+        </div>
+        <div class="поле">
+            <label asp-for="ТегиСтрока">Теги (через запятую)</label>
+            <input asp-for="ТегиСтрока" type="text" maxlength="200" placeholder="UTAU, русский, CVC" />
+        </div>
+        <div class="поле">
+            <label asp-for="Цена">Цена, ₽ *</label>
+            <input asp-for="Цена" type="number" min="0" step="1" required />
+            <div class="подсказка">Обычно 100–200 ₽ — смотри по объёму работы. 0 = поставить цену по умолчанию (@н.ЦенаПоУмолчанию.ToString("0") ₽).</div>
+        </div>
+        <div class="поле">
+            <label asp-for="Файл">Архив с банком (.zip, .rar, .7z) *</label>
+            <input type="file" asp-for="Файл" accept=".zip,.rar,.7z" required />
+            <div class="подсказка">До @н.МаксРазмерФайлаМБ МБ.</div>
+        </div>
+        <div class="поле">
+            <label asp-for="Картинка">Картинка-превью (необязательно)</label>
+            <input type="file" asp-for="Картинка" accept=".png,.jpg,.jpeg,.webp,.gif" />
+        </div>
+        <div class="поле ловушка">
+            <label asp-for="Ловушка">Не заполняй это поле</label>
+            <input asp-for="Ловушка" type="text" tabindex="-1" autocomplete="off" />
+        </div>
+        <button type="submit">Загрузить порт</button>
+    </form>
+}

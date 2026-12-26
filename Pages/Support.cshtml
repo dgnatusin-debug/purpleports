@@ -1,0 +1,56 @@
+@page "/подержать"
+@model Porty.Pages.SupportModel
+@inject Porty.Хранилище Х
+@{
+    var н = Х.Настройки;
+    ViewData["Заголовок"] = $"Подержать автора — {н.НазваниеСайта}";
+    ViewData["Описание"] = "Поддержи автора проекта: выбери сумму в рублях или долларах — она пересчитается в рубли.";
+    ViewData["Канон"] = $"{Х.АдресСайта(HttpContext)}/подержать";
+}
+
+<h1>Подержать автора</h1>
+<p class="описание">@н.ТекстДоната</p>
+
+@if (Model.Отправлено)
+{
+    <div class="хорошо">
+        <b>Спасибо!</b> Ты поддержал автора на <b>@Model.СуммаВРублях.ToString("0.##") ₽</b>.
+        Запись уже в копилке — автор увидит её в админке.
+    </div>
+}
+else
+{
+    @if (Model.Ошибка is not null)
+    {
+        <div class="ошибка">@Model.Ошибка</div>
+    }
+
+    <form method="post" class="панель">
+        <div class="поле">
+            <label asp-for="Сумма">Сумма *</label>
+            <input asp-for="Сумма" type="number" min="1" step="1" required placeholder="Например 200" />
+        </div>
+        <div class="поле">
+            <label asp-for="Валюта">Валюта</label>
+            <select asp-for="Валюта">
+                <option value="RUB">Рубли (₽)</option>
+                <option value="USD">Доллары ($)</option>
+            </select>
+            <div class="подсказка">Если валюту выбрать доллары — сумма сама пересчитается в рубли по курсу @н.КурсДоллара.ToString("0.##") ₽ за $1.</div>
+        </div>
+        <div class="поле">
+            <label asp-for="Имя">Имя (необязательно)</label>
+            <input asp-for="Имя" type="text" maxlength="60" />
+        </div>
+        <div class="поле">
+            <label asp-for="Сообщение">Сообщение (необязательно)</label>
+            <input asp-for="Сообщение" type="text" maxlength="300" />
+        </div>
+        <div class="поле ловушка">
+            <label asp-for="Ловушка">Не заполняй это поле</label>
+            <input asp-for="Ловушка" type="text" tabindex="-1" autocomplete="off" />
+        </div>
+        <button type="submit">Подержать автора</button>
+        <p class="подсказка">При отправке сумма в долларах переводится в рубли. Сейчас это учётная запись доната (копилка в админке).</p>
+    </form>
+}

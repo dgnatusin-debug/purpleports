@@ -1,0 +1,171 @@
+@page "/админ"
+@model Porty.Pages.AdminModel
+@inject Porty.Хранилище Х
+@{
+    var н = Х.Настройки;
+    ViewData["Заголовок"] = $"Админка — {н.НазваниеСайта}";
+}
+
+@if (!Model.Вход)
+{
+    <h1>Вход в админку</h1>
+    @if (Model.Ошибка is not null)
+    {
+        <div class="ошибка">@Model.Ошибка</div>
+    }
+    <form method="post" asp-page-handler="Войти" class="панель" style="max-width:420px">
+        <div class="поле">
+            <label asp-for="Пароль">Пароль</label>
+            <input asp-for="Пароль" type="password" required />
+        </div>
+        <button type="submit">Войти</button>
+    </form>
+}
+else
+{
+    <h1>Админка</h1>
+
+    <div class="касса">
+        <div class="касса-ячейка"><b>@Х.ВсеПорты().Count</b><span>портов</span></div>
+        <div class="касса-ячейка"><b>@Х.ВсегоСкачиваний()</b><span>скачиваний</span></div>
+        <div class="касса-ячейка"><b>@Х.СуммаОплат().ToString("0.##") ₽</b><span>оплаты портов</span></div>
+        <div class="касса-ячейка"><b>@Х.СуммаДонатов().ToString("0.##") ₽</b><span>донаты</span></div>
+        <div class="касса-ячейка"><b>@Х.Касса().ToString("0.##") ₽</b><span>итого в рублях</span></div>
+    </div>
+
+    <h2>Порты</h2>
+    <div class="таблица-обёртка">
+        <table>
+            <tr>
+                <th>Название</th><th>Автор</th><th>Цена</th><th>Скач.</th><th>Статус</th><th></th>
+            </tr>
+            @foreach (var п in Х.ВсеПорты())
+            {
+                <tr>
+                    <td><a href="/порт/@Uri.EscapeDataString(п.Ид)">@п.Название</a></td>
+                    <td>@п.Автор</td>
+                    <td>@п.Цена.ToString("0") ₽</td>
+                    <td>@п.Скачивания</td>
+                    <td>@(п.Опубликован ? "опубликован" : "скрыт")</td>
+                    <td>
+                        <a class="кнопка кнопка-маленькая кнопка-светлая" href="/изменить/@Uri.EscapeDataString(п.Ид)">Изменить</a>
+                        <form method="post" style="display:inline">
+                            <input type="hidden" name="ид" value="@п.Ид" />
+                            <button class="кнопка кнопка-маленькая кнопка-светлая" asp-page-handler="@(п.Опубликован ? "Скрыть" : "Показать")">
+                                @(п.Опубликован ? "Скрыть" : "Показать")
+                            </button>
+                            <button class="кнопка кнопка-маленькая кнопка-тревога" asp-page-handler="ВКорзину">В корзину</button>
+                        </form>
+                    </td>
+                </tr>
+            }
+        </table>
+    </div>
+
+    <h2>Оплаты</h2>
+    <div class="таблица-обёртка">
+        @if (Х.Оплаты.Count == 0)
+        {
+            <p class="пусто">Оплат пока нет.</p>
+        }
+        else
+        {
+            <table>
+                <tr><th>Дата</th><th>Порт</th><th>Сумма</th><th>В рублях</th><th>Тип</th></tr>
+                @foreach (var о in Х.Оплаты.OrderByDescending(x => x.Дата).Take(100))
+                {
+                    <tr>
+                        <td>@о.Дата.ToString("dd.MM.yyyy HH:mm")</td>
+                        <td>@о.ИдПорта</td>
+                        <td>@о.Сумма.ToString("0.##") @(о.Валюта == "USD" ? "$" : "₽")</td>
+                        <td>@о.СуммаРуб.ToString("0.##") ₽</td>
+                        <td>@(о.Демо ? "демо" : "оплата")</td>
+                    </tr>
+                }
+            </table>
+        }
+    </div>
+
+    <h2>Донаты</h2>
+    <div class="таблица-обёртка">
+        @if (Х.Донаты.Count == 0)
+        {
+            <p class="пусто">Донатов пока нет.</p>
+        }
+        else
+        {
+            <table>
+                <tr><th>Дата</th><th>Имя</th><th>Сумма</th><th>В рублях</th><th>Сообщение</th></tr>
+                @foreach (var д in Х.Донаты.OrderByDescending(x => x.Дата).Take(100))
+                {
+                    <tr>
+                        <td>@д.Дата.ToString("dd.MM.yyyy HH:mm")</td>
+                        <td>@д.Имя</td>
+                        <td>@д.Сумма.ToString("0.##") @(д.Валюта == "USD" ? "$" : "₽")</td>
+                        <td>@д.СуммаРуб.ToString("0.##") ₽</td>
+                        <td>@д.Сообщение</td>
+                    </tr>
+                }
+            </table>
+        }
+    </div>
+
+    <h2>Настройки</h2>
+    <form method="post" asp-page-handler="Сохранить" class="панель">
+        <div class="поле">
+            <label asp-for="НазваниеСайта">Название сайта</label>
+            <input asp-for="НазваниеСайта" type="text" maxlength="60" />
+        </div>
+        <div class="поле">
+            <label asp-for="Подзаголовок">Подзаголовок</label>
+            <input asp-for="Подзаголовок" type="text" maxlength="200" />
+        </div>
+        <div class="поле">
+            <label asp-for="ОписаниеСайта">Описание сайта (для поисковиков)</label>
+            <textarea asp-for="ОписаниеСайта" maxlength="300"></textarea>
+        </div>
+        <div class="поле">
+            <label asp-for="ТекстДоната">Текст на странице «Подержать автора»</label>
+            <textarea asp-for="ТекстДоната" maxlength="1000"></textarea>
+        </div>
+        <div class="поле">
+            <label asp-for="ТекстЗаказа">Текст на странице «Заказать порт»</label>
+            <textarea asp-for="ТекстЗаказа" maxlength="1000"></textarea>
+        </div>
+        <div class="поле">
+            <label asp-for="СсылкаНаЛичку">Ссылка на личку (кнопка «Заказать порт»)</label>
+            <input asp-for="СсылкаНаЛичку" type="text" maxlength="300" placeholder="https://t.me/твой_ник" />
+            <div class="подсказка">Например ссылка на Telegram. Пока пусто — кнопка ведёт на страницу /заказать.</div>
+        </div>
+        <div class="поле">
+            <label asp-for="ЦенаПоУмолчанию">Цена по умолчанию, ₽</label>
+            <input asp-for="ЦенаПоУмолчанию" type="number" min="0" step="1" />
+        </div>
+        <div class="поле">
+            <label asp-for="КурсДоллара">Курс доллара, ₽ за $1</label>
+            <input asp-for="КурсДоллара" type="number" min="1" step="0.01" />
+            <div class="подсказка">По нему донаты в долларах переводятся в рубли.</div>
+        </div>
+        <div class="поле">
+            <label asp-for="АдресСайта">Адрес сайта (для sitemap.xml)</label>
+            <input asp-for="АдресСайта" type="text" maxlength="200" placeholder="https://порты-пример.ру" />
+            <div class="подсказка">Пока пусто — берётся адрес из запроса.</div>
+        </div>
+        <div class="поле">
+            <label asp-for="МаксРазмерФайлаМБ">Макс. размер архива, МБ</label>
+            <input asp-for="МаксРазмерФайлаМБ" type="number" min="1" step="1" />
+        </div>
+        <div class="поле">
+            <label><input asp-for="Модерация" type="checkbox" style="width:auto" /> Новые порты сначала скрыты (модерация)</label>
+        </div>
+        <div class="поле">
+            <label asp-for="НовыйПароль">Новый пароль админа (пусто — не менять)</label>
+            <input asp-for="НовыйПароль" type="password" maxlength="60" autocomplete="new-password" />
+        </div>
+        <button type="submit">Сохранить настройки</button>
+    </form>
+
+    <form method="post" asp-page-handler="Выйти" style="margin-top:18px">
+        <button class="кнопка кнопка-светлая">Выйти</button>
+    </form>
+}

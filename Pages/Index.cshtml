@@ -1,0 +1,95 @@
+@page
+@model Porty.Pages.IndexModel
+@inject Porty.Хранилище Х
+@{
+    var н = Х.Настройки;
+    var адрес = Х.АдресСайта(HttpContext);
+    ViewData["Заголовок"] = string.IsNullOrWhiteSpace(Model.Поиск)
+        ? $"{н.НазваниеСайта} — {н.Подзаголовок}"
+        : $"Поиск: {Model.Поиск} — {н.НазваниеСайта}";
+    ViewData["Описание"] = н.ОписаниеСайта;
+    ViewData["Канон"] = $"{адрес}/";
+}
+
+<section class="герой">
+    <h1>@н.НазваниеСайта</h1>
+    <p>@н.Подзаголовок</p>
+</section>
+
+<form class="поиск" method="get">
+    <input type="search" name="поиск" value="@Model.Поиск" placeholder="Найти: банк, автор, тег…" />
+    <select name="сортировка">
+        <option value="">Сначала новые</option>
+        <option value="скачивания" selected="@(Model.Сортировка == "скачивания")">По скачиваниям</option>
+        <option value="цена" selected="@(Model.Сортировка == "цена")">По цене</option>
+        <option value="название" selected="@(Model.Сортировка == "название")">По алфавиту</option>
+    </select>
+    <button type="submit">Найти</button>
+</form>
+
+@if (!string.IsNullOrWhiteSpace(Model.Тег))
+{
+    <p class="подсказка">Тег: <b>@Model.Тег</b> · <a href="/">сбросить</a></p>
+}
+else if (Model.Теги.Count > 0)
+{
+    <div class="теги">
+        @foreach (var т in Model.Теги)
+        {
+            <a class="тег" href="/?тег=@Uri.EscapeDataString(т)">@т</a>
+        }
+    </div>
+}
+
+@if (Model.Порты.Count == 0)
+{
+    <p class="пусто">Портов пока нет.@if (Админ.Вход(HttpContext, Х)) { <span> <a href="/загрузить">Загрузи первый!</a></span> }</p>
+}
+else
+{
+    <div class="сетка">
+        @foreach (var п in Model.Порты)
+        {
+            <article class="карточка">
+                <a href="/порт/@Uri.EscapeDataString(п.Ид)">
+                    @if (!string.IsNullOrEmpty(п.Картинка))
+                    {
+                        <img class="карточка-картинка" src="/картинки/@Uri.EscapeDataString(п.Картинка)" alt="@п.Название" loading="lazy" />
+                    }
+                    else
+                    {
+                        <span class="карточка-картинка"></span>
+                    }
+                </a>
+                <div class="карточка-тело">
+                    <a class="карточка-название" href="/порт/@Uri.EscapeDataString(п.Ид)">@п.Название</a>
+                    <span class="карточка-описание">@п.Описание</span>
+                    @if (п.Теги.Count > 0)
+                    {
+                        <div class="теги">
+                            @foreach (var т in п.Теги)
+                            {
+                                <a class="тег" href="/?тег=@Uri.EscapeDataString(т)">@т</a>
+                            }
+                        </div>
+                    }
+                    <div class="карточка-мета">
+                        <span>@п.Автор</span>
+                        <span>@Хранилище.ФорматРазмера(п.Размер)</span>
+                        <span>скачали: @п.Скачивания</span>
+                        <span><b>@п.Цена.ToString("0") ₽</b></span>
+                    </div>
+                </div>
+            </article>
+        }
+    </div>
+}
+
+<div class="панель панель-ряд" style="margin-top:28px">
+    @if (Админ.Вход(HttpContext, Х))
+    {
+        <a class="кнопка" href="/загрузить">Загрузить порт</a>
+    }
+    <a class="кнопка кнопка-светлая" href="/подержать">Подержать автора</a>
+    <a class="кнопка кнопка-светлая" href="@(string.IsNullOrWhiteSpace(Х.Настройки.СсылкаНаЛичку) ? "/заказать" : Х.Настройки.СсылкаНаЛичку)" target="_blank" rel="noopener">Заказать порт</a>
+</div>

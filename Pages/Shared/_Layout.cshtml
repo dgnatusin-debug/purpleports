@@ -1,0 +1,57 @@
+@inject Porty.Хранилище Х
+@{
+    var н = Х.Настройки;
+    var заголовок = (ViewData["Заголовок"] as string) ?? $"{н.НазваниеСайта} — {н.Подзаголовок}";
+    var описание = (ViewData["Описание"] as string) ?? н.ОписаниеСайта;
+    var картинка = ViewData["Картинка"] as string;
+    var канон = ViewData["Канон"] as string;
+    var заказ = string.IsNullOrWhiteSpace(н.СсылкаНаЛичку) ? "/заказать" : н.СсылкаНаЛичку;
+}
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>@заголовок</title>
+    <meta name="description" content="@описание" />
+    @if (!string.IsNullOrEmpty(канон))
+    {
+        <link rel="canonical" href="@канон" />
+    }
+    <meta property="og:type" content="website" />
+    <meta property="og:site_name" content="@н.НазваниеСайта" />
+    <meta property="og:title" content="@заголовок" />
+    <meta property="og:description" content="@описание" />
+    @if (!string.IsNullOrEmpty(картинка))
+    {
+        <meta property="og:image" content="@картинка" />
+    }
+    <link rel="stylesheet" href="/стиль.css" />
+    @await RenderSectionAsync("Head", required: false)
+</head>
+<body>
+<header class="шапка">
+    <div class="обёртка шапка-ряд">
+        <a class="логотип" href="/">@н.НазваниеСайта</a>
+        <nav class="меню">
+            <a href="/">Каталог</a>
+            @if (Админ.Вход(ViewContext.HttpContext, Х))
+            {
+                <a href="/загрузить">Загрузить порт</a>
+            }
+            <a href="@заказ" target="@(заказ == "/заказать" ? null : "_blank")" rel="noopener">Заказать порт</a>
+            <a href="/подержать">Подержать автора</a>
+        </nav>
+    </div>
+</header>
+<main class="обёртка">
+    @RenderBody()
+</main>
+<footer class="подвал">
+    <div class="обёртка подвал-ряд">
+        <span>@н.НазваниеСайта — @н.Подзаголовок</span>
+        <a href="/админ">Админка</a>
+    </div>
+</footer>
+</body>
+</html>
