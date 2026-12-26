@@ -115,7 +115,10 @@ public sealed class Хранилище
         if (File.Exists(_файлНастроек))
             Настройки = JsonSerializer.Deserialize<Настройки>(File.ReadAllText(_файлНастроек), Опции) ?? new();
 
-        if (string.IsNullOrWhiteSpace(Настройки.ПарольАдмина))
+                var парольИзПеременной = Environment.GetEnvironmentVariable("PORTY_ADMIN_PASSWORD");
+        if (!string.IsNullOrWhiteSpace(парольИзПеременной))
+            Настройки.ПарольАдмина = парольИзПеременной.Trim();
+if (string.IsNullOrWhiteSpace(Настройки.ПарольАдмина))
         {
             Настройки.ПарольАдмина = СлучайныйПароль(10);
             Сохранить();
