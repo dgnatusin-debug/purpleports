@@ -57,5 +57,25 @@
     "Скачивания": 2,
     "Опубликован": true,
     "ВКорзине": false
+  },
+  {
+    "Ид": "defoko-uta-utane-synthesizer-v",
+    "Название": "Defoko ( Uta Utane) Synthesizer V",
+    "Автор": "Me",
+    "Описание": "Defoko ( Uta Utane) Synthesizer V 1.11.0 port",
+    "Теги": [
+      "UTAU to Synth",
+      "JP",
+      "EN"
+    ],
+    "Файл": "defoko-uta-utane-synthesizer-v.zip",
+    "Картинка": "defoko-uta-utane-synthesizer-v.png",
+    "КартинкаВнутри": "defoko-uta-utane-synthesizer-v-внутри.png",
+    "Размер": 41292401,
+    "Цена": 1500,
+    "Добавлен": "2026-12-26T17:32:43.9991413+00:00",
+    "Скачивания": 0,
+    "Опубликован": true,
+    "ВКорзине": false
   }
 ]
