@@ -13,6 +13,10 @@ public class AdminModel : PageModel
     public bool Вход { get; private set; }
     public string? Ошибка { get; private set; }
 
+    public bool ГитхабВключен => _х.Гитхаб.Включена;
+    public string? ГитхабСохранено => _х.Гитхаб.ПоследнееСохранение;
+    public string? ГитхабОшибка => _х.Гитхаб.ПоследняяОшибка;
+
     [BindProperty] public string Пароль { get; set; } = "";
     [BindProperty] public string НазваниеСайта { get; set; } = "";
     [BindProperty] public string Подзаголовок { get; set; } = "";

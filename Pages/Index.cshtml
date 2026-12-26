@@ -54,7 +54,7 @@ else
                 <a href="/порт/@Uri.EscapeDataString(п.Ид)">
                     @if (!string.IsNullOrEmpty(п.Картинка))
                     {
-                        <img class="карточка-картинка" src="/картинки/@Uri.EscapeDataString(п.Картинка)" alt="@п.Название" loading="lazy" />
+                        <img class="карточка-картинка" src="@Х.КартинкаСсылка(п.Картинка)" alt="@п.Название" loading="lazy" />
                     }
                     else
                     {

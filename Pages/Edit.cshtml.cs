@@ -21,7 +21,9 @@ public class EditModel : PageModel
     [BindProperty] public decimal Цена { get; set; }
     [BindProperty] public bool Опубликован { get; set; }
     [BindProperty] public bool УбратьКартинку { get; set; }
+    [BindProperty] public bool УбратьКартинкуВнутри { get; set; }
     [BindProperty] public IFormFile? Картинка { get; set; }
+    [BindProperty] public IFormFile? КартинкаВнутри { get; set; }
     [BindProperty] public IFormFile? НовыйФайл { get; set; }
 
     public string? Ошибка { get; private set; }
@@ -60,8 +62,22 @@ public class EditModel : PageModel
             картинка = ид + расш;
             await using (var поток = System.IO.File.Create(Path.Combine(_х.ПапкаКартинок, картинка)))
                 await Картинка.CopyToAsync(поток);
+            _х.СинхронизироватьКартинку(картинка);
         }
         if (УбратьКартинку) картинка = "";
+
+        var картинкаВнутри = Порт.КартинкаВнутри;
+        if (КартинкаВнутри is not null && КартинкаВнутри.Length > 0)
+        {
+            var расш = Path.GetExtension(КартинкаВнутри.FileName).ToLowerInvariant();
+            if (!РазрешённыеКартинки.Contains(расш))
+            { Ошибка = "Картинка внутри: .png, .jpg, .jpeg, .webp или .gif"; return Page(); }
+            картинкаВнутри = ид + "-внутри" + расш;
+            await using (var поток = System.IO.File.Create(Path.Combine(_х.ПапкаКартинок, картинкаВнутри)))
+                await КартинкаВнутри.CopyToAsync(поток);
+            _х.СинхронизироватьКартинку(картинкаВнутри);
+        }
+        if (УбратьКартинкуВнутри) картинкаВнутри = "";
 
         var файл = Порт.Файл;
         var размер = Порт.Размер;
@@ -77,6 +93,7 @@ public class EditModel : PageModel
             await using (var поток = System.IO.File.Create(Path.Combine(_х.ПапкаФайлов, файл)))
                 await НовыйФайл.CopyToAsync(поток);
             размер = НовыйФайл.Length;
+            _х.СинхронизироватьАрхив(файл);
         }
 
         var теги = ТегиСтрока
@@ -95,6 +112,7 @@ public class EditModel : PageModel
             п.Цена = Цена;
             п.Опубликован = Опубликован;
             п.Картинка = картинка;
+            п.КартинкаВнутри = картинкаВнутри;
             п.Файл = файл;
             п.Размер = размер;
         });

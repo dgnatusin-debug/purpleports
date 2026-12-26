@@ -1,3 +1,4 @@
+using System.Text;
 using System.Text.Encodings.Web;
 using System.Text.Json;
 using System.Text.RegularExpressions;
@@ -13,6 +14,8 @@ public class Порт
     public List<string> Теги { get; set; } = new();
     public string Файл { get; set; } = "";
     public string Картинка { get; set; } = "";
+    /// <summary>Картинка для страницы порта (внутри карточки). Если пусто — показывается Картинка.</summary>
+    public string КартинкаВнутри { get; set; } = "";
     public long Размер { get; set; }
     public decimal Цена { get; set; } = 150;
     public DateTime Добавлен { get; set; }
@@ -87,6 +90,11 @@ public sealed class Хранилище
     public List<Донат> Донаты { get; private set; } = new();
     public Настройки Настройки { get; private set; } = new();
 
+    /// <summary>Автосохранение в GitHub (включено, если задан GITHUB_TOKEN).</summary>
+    public GitHubСинхронизация Гитхаб { get; }
+
+    private readonly Dictionary<string, string> _отправленоВГитхаб = new();
+
     public Хранилище(IHostEnvironment env)
     {
         var корень = env.ContentRootPath;
@@ -101,6 +109,7 @@ public sealed class Хранилище
         Directory.CreateDirectory(папкаДанных);
         Directory.CreateDirectory(ПапкаФайлов);
         Directory.CreateDirectory(ПапкаКартинок);
+        Гитхаб = new GitHubСинхронизация();
         Загрузить();
     }
 
@@ -115,10 +124,13 @@ public sealed class Хранилище
         if (File.Exists(_файлНастроек))
             Настройки = JsonSerializer.Deserialize<Настройки>(File.ReadAllText(_файлНастроек), Опции) ?? new();
 
-                var парольИзПеременной = Environment.GetEnvironmentVariable("PORTY_ADMIN_PASSWORD");
+        // Пароль администратора можно зафиксировать переменной окружения.
+        // Нужно на хостинге, где файлы между перезапусками не сохраняются (например, Render free).
+        var парольИзПеременной = Environment.GetEnvironmentVariable("PORTY_ADMIN_PASSWORD");
         if (!string.IsNullOrWhiteSpace(парольИзПеременной))
             Настройки.ПарольАдмина = парольИзПеременной.Trim();
-if (string.IsNullOrWhiteSpace(Настройки.ПарольАдмина))
+
+        if (string.IsNullOrWhiteSpace(Настройки.ПарольАдмина))
         {
             Настройки.ПарольАдмина = СлучайныйПароль(10);
             Сохранить();
@@ -140,11 +152,64 @@ if (string.IsNullOrWhiteSpace(Настройки.ПарольАдмина))
     {
         lock (_блок)
         {
-            File.WriteAllText(_файлПортов, JsonSerializer.Serialize(Порты, Опции));
-            File.WriteAllText(_файлОплат, JsonSerializer.Serialize(Оплаты, Опции));
-            File.WriteAllText(_файлДонатов, JsonSerializer.Serialize(Донаты, Опции));
-            File.WriteAllText(_файлНастроек, JsonSerializer.Serialize(Настройки, Опции));
+            var тПорты = JsonSerializer.Serialize(Порты, Опции);
+            var тОплаты = JsonSerializer.Serialize(Оплаты, Опции);
+            var тДонаты = JsonSerializer.Serialize(Донаты, Опции);
+            var тНастройки = JsonSerializer.Serialize(Настройки, Опции);
+
+            File.WriteAllText(_файлПортов, тПорты);
+            File.WriteAllText(_файлОплат, тОплаты);
+            File.WriteAllText(_файлДонатов, тДонаты);
+            File.WriteAllText(_файлНастроек, тНастройки);
+
+            // Автосохранение в GitHub — чтобы данные выживали перезапуск бесплатного Render.
+            if (Гитхаб.Включена)
+            {
+                // Пароль в репозиторий не пишем (он задаётся переменной PORTY_ADMIN_PASSWORD).
+                var н = JsonSerializer.Deserialize<Настройки>(тНастройки, Опции)!;
+                н.ПарольАдмина = "";
+                var тНастройкиБезПароля = JsonSerializer.Serialize(н, Опции);
+
+                ОтправитьЕслиНовое("данные/порты.json", тПорты, "Сайт: порты");
+                ОтправитьЕслиНовое("данные/оплаты.json", тОплаты, "Сайт: оплаты");
+                ОтправитьЕслиНовое("данные/донаты.json", тДонаты, "Сайт: донаты");
+                ОтправитьЕслиНовое("данные/настройки.json", тНастройкиБезПароля, "Сайт: настройки");
+            }
         }
+    }
+
+    private void ОтправитьЕслиНовое(string путь, string текст, string сообщение)
+    {
+        if (_отправленоВГитхаб.TryGetValue(путь, out var было) && было == текст) return;
+        if (Гитхаб.Отправить(путь, Encoding.UTF8.GetBytes(текст), сообщение))
+            _отправленоВГитхаб[путь] = текст;
+    }
+
+    /// <summary>После сохранения картинки в wwwroot/картинки — отправить её в GitHub.</summary>
+    public void СинхронизироватьКартинку(string имя)
+    {
+        if (!Гитхаб.Включена || string.IsNullOrEmpty(имя)) return;
+        try
+        {
+            var путь = Path.Combine(ПапкаКартинок, имя);
+            if (File.Exists(путь))
+                Гитхаб.Отправить("wwwroot/картинки/" + имя, File.ReadAllBytes(путь), "Сайт: картинка " + имя);
+        }
+        catch { /* синхронизация не должна ломать сохранение */ }
+    }
+
+    /// <summary>После загрузки архива — отправить его в GitHub, если он не слишком большой (до 40 МБ).</summary>
+    public void СинхронизироватьАрхив(string имя)
+    {
+        if (!Гитхаб.Включена || string.IsNullOrEmpty(имя)) return;
+        try
+        {
+            var путь = Path.Combine(ПапкаФайлов, имя);
+            if (!File.Exists(путь)) return;
+            if (new FileInfo(путь).Length > 40L * 1024 * 1024) return; // GitHub через API больше не примет
+            Гитхаб.Отправить("хранилище/" + имя, File.ReadAllBytes(путь), "Сайт: архив " + имя);
+        }
+        catch { }
     }
 
     // ---------- порты ----------
@@ -365,6 +430,15 @@ if (string.IsNullOrWhiteSpace(Настройки.ПарольАдмина))
     {
         if (!string.IsNullOrWhiteSpace(Настройки.АдресСайта)) return Настройки.АдресСайта.TrimEnd('/');
         return $"{ctx.Request.Scheme}://{ctx.Request.Host}";
+    }
+
+    /// <summary>Ссылка на картинку с меткой версии — чтобы браузер не показывал старую после замены.</summary>
+    public string КартинкаСсылка(string имя)
+    {
+        if (string.IsNullOrEmpty(имя)) return "";
+        var путь = Path.Combine(ПапкаКартинок, имя);
+        var версия = File.Exists(путь) ? File.GetLastWriteTimeUtc(путь).Ticks.ToString() : "0";
+        return $"/картинки/{Uri.EscapeDataString(имя)}?v={версия}";
     }
 
     public static string ФорматРазмера(long байт)

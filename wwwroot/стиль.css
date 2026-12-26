@@ -85,7 +85,7 @@ button:active, .кнопка:active { transform: translateY(1px); }
 
 .сетка { display: grid; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); gap: 18px; margin-top: 20px; }
 .карточка { background: var(--карточка); border: 1px solid var(--лин); border-radius: 16px; overflow: hidden; display: flex; flex-direction: column; }
-.карточка-картинка { display: block; aspect-ratio: 16 / 9; background: linear-gradient(135deg, #2b1f58, #1c2a55); object-fit: cover; width: 100%; }
+.карточка-картинка { display: block; aspect-ratio: 16 / 9; background: linear-gradient(135deg, #2b1f58, #1c2a55); object-fit: contain; width: 100%; }
 .карточка-тело { padding: 14px 16px 16px; display: flex; flex-direction: column; gap: 6px; flex: 1; }
 .карточка-название { font-size: 17px; font-weight: 700; color: var(--текст); }
 .карточка-название:hover { color: var(--акцент-яркий); }

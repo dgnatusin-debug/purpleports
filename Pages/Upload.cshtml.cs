@@ -18,6 +18,7 @@ public class UploadModel : PageModel
     [BindProperty] public decimal Цена { get; set; }
     [BindProperty] public IFormFile? Файл { get; set; }
     [BindProperty] public IFormFile? Картинка { get; set; }
+    [BindProperty] public IFormFile? КартинкаВнутри { get; set; }
     [BindProperty] public string? Ловушка { get; set; }
 
     public bool Отправлено { get; private set; }
@@ -59,6 +60,7 @@ public class UploadModel : PageModel
         var имяФайла = ид + расш;
         await using (var поток = System.IO.File.Create(Path.Combine(_х.ПапкаФайлов, имяФайла)))
             await Файл.CopyToAsync(поток);
+        _х.СинхронизироватьАрхив(имяФайла);
 
         var имяКартинки = "";
         if (Картинка is not null && Картинка.Length > 0)
@@ -69,6 +71,20 @@ public class UploadModel : PageModel
                 имяКартинки = ид + imgРасш;
                 await using var поток = System.IO.File.Create(Path.Combine(_х.ПапкаКартинок, имяКартинки));
                 await Картинка.CopyToAsync(поток);
+                _х.СинхронизироватьКартинку(имяКартинки);
+            }
+        }
+
+        var имяКартинкиВнутри = "";
+        if (КартинкаВнутри is not null && КартинкаВнутри.Length > 0)
+        {
+            var imgРасш = Path.GetExtension(КартинкаВнутри.FileName).ToLowerInvariant();
+            if (РазрешённыеКартинки.Contains(imgРасш))
+            {
+                имяКартинкиВнутри = ид + "-внутри" + imgРасш;
+                await using var поток = System.IO.File.Create(Path.Combine(_х.ПапкаКартинок, имяКартинкиВнутри));
+                await КартинкаВнутри.CopyToAsync(поток);
+                _х.СинхронизироватьКартинку(имяКартинкиВнутри);
             }
         }
 
@@ -88,6 +104,7 @@ public class UploadModel : PageModel
             Теги = теги,
             Файл = имяФайла,
             Картинка = имяКартинки,
+            КартинкаВнутри = имяКартинкиВнутри,
             Размер = Файл.Length,
             Цена = Цена,
             Добавлен = DateTime.Now,

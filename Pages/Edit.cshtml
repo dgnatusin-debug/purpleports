@@ -46,12 +46,12 @@
     </div>
 
     <div class="поле">
-        <label asp-for="Картинка">Картинка-превью (заменить)</label>
+        <label asp-for="Картинка">Картинка для каталога (превью)</label>
         <input type="file" asp-for="Картинка" accept=".png,.jpg,.jpeg,.webp,.gif" />
         <div class="подсказка">
             @if (!string.IsNullOrEmpty(п.Картинка))
             {
-                <span>Сейчас: <a href="/картинки/@Uri.EscapeDataString(п.Картинка)" target="_blank">@п.Картинка</a>. </span>
+                <span>Сейчас: <a href="@Х.КартинкаСсылка(п.Картинка)" target="_blank">@п.Картинка</a>. </span>
             }
             else
             {
@@ -63,7 +63,29 @@
     @if (!string.IsNullOrEmpty(п.Картинка))
     {
         <div class="поле">
-            <label><input asp-for="УбратьКартинку" type="checkbox" style="width:auto" /> Убрать картинку совсем</label>
+            <label><input asp-for="УбратьКартинку" type="checkbox" style="width:auto" /> Убрать картинку из каталога</label>
+        </div>
+    }
+
+    <div class="поле">
+        <label asp-for="КартинкаВнутри">Картинка внутри карточки (страница порта)</label>
+        <input type="file" asp-for="КартинкаВнутри" accept=".png,.jpg,.jpeg,.webp,.gif" />
+        <div class="подсказка">
+            @if (!string.IsNullOrEmpty(п.КартинкаВнутри))
+            {
+                <span>Сейчас: <a href="@Х.КартинкаСсылка(п.КартинкаВнутри)" target="_blank">@п.КартинкаВнутри</a>. </span>
+            }
+            else
+            {
+                <span>Сейчас не задана — на странице порта показывается картинка из каталога. </span>
+            }
+            Если не выбирать — останется как есть.
+        </div>
+    </div>
+    @if (!string.IsNullOrEmpty(п.КартинкаВнутри))
+    {
+        <div class="поле">
+            <label><input asp-for="УбратьКартинкуВнутри" type="checkbox" style="width:auto" /> Убрать картинку внутри карточки</label>
         </div>
     }
 

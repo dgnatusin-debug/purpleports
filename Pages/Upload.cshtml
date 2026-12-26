@@ -61,8 +61,13 @@ else
             <div class="подсказка">До @н.МаксРазмерФайлаМБ МБ.</div>
         </div>
         <div class="поле">
-            <label asp-for="Картинка">Картинка-превью (необязательно)</label>
+            <label asp-for="Картинка">Картинка для каталога (необязательно)</label>
             <input type="file" asp-for="Картинка" accept=".png,.jpg,.jpeg,.webp,.gif" />
+        </div>
+        <div class="поле">
+            <label asp-for="КартинкаВнутри">Картинка внутри карточки (необязательно)</label>
+            <input type="file" asp-for="КартинкаВнутри" accept=".png,.jpg,.jpeg,.webp,.gif" />
+            <div class="подсказка">Показывается на странице порта при открытии. Если не загрузить — будет использована картинка из каталога.</div>
         </div>
         <div class="поле ловушка">
             <label asp-for="Ловушка">Не заполняй это поле</label>
