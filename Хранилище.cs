@@ -110,6 +110,7 @@ public sealed class Хранилище
         Directory.CreateDirectory(ПапкаФайлов);
         Directory.CreateDirectory(ПапкаКартинок);
         Гитхаб = new GitHubСинхронизация();
+        ПодтянутьИзGitHub();
         Загрузить();
     }
 
@@ -183,6 +184,35 @@ public sealed class Хранилище
         if (_отправленоВГитхаб.TryGetValue(путь, out var было) && было == текст) return;
         if (Гитхаб.Отправить(путь, Encoding.UTF8.GetBytes(текст), сообщение))
             _отправленоВГитхаб[путь] = текст;
+    }
+
+    /// <summary>Подтянуть данные из GitHub при старте — после перезапуска контейнера на Render.</summary>
+    private void ПодтянутьИзGitHub()
+    {
+        if (!Гитхаб.Включена) return;
+        try
+        {
+            СкачатьВ("данные/порты.json", _файлПортов);
+            СкачатьВ("данные/оплаты.json", _файлОплат);
+            СкачатьВ("данные/донаты.json", _файлДонатов);
+            СкачатьВ("данные/настройки.json", _файлНастроек);
+
+            foreach (var имя in Гитхаб.СписокФайлов("wwwroot/картинки"))
+            {
+                var данные = Гитхаб.Скачать("wwwroot/картинки/" + имя);
+                if (данные is null || данные.Length == 0) continue;
+                var местный = Path.Combine(ПапкаКартинок, имя);
+                if (!File.Exists(местный) || !File.ReadAllBytes(местный).SequenceEqual(данные))
+                    File.WriteAllBytes(местный, данные);
+            }
+        }
+        catch { /* синхронизация не должна ронять запуск */ }
+    }
+
+    private void СкачатьВ(string путьВРепо, string файл)
+    {
+        var данные = Гитхаб.Скачать(путьВРепо);
+        if (данные is not null && данные.Length > 0) File.WriteAllBytes(файл, данные);
     }
 
     /// <summary>После сохранения картинки в wwwroot/картинки — отправить её в GitHub.</summary>

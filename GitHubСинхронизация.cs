@@ -100,4 +100,51 @@ public sealed class GitHubСинхронизация
             }
         }
     }
+
+    /// <summary>Скачать файл из репозитория (null — если нет или ошибка).</summary>
+    public byte[]? Скачать(string путьВРепо)
+    {
+        if (!Включена) return null;
+        lock (_блок)
+        {
+            try
+            {
+                using var get = _http.GetAsync(Адрес(путьВРепо) + "?ref=" + Uri.EscapeDataString(_ветка)).GetAwaiter().GetResult();
+                if (!get.IsSuccessStatusCode) return null;
+
+                using var док = JsonDocument.Parse(get.Content.ReadAsStringAsync().GetAwaiter().GetResult());
+                if (!док.RootElement.TryGetProperty("content", out var c)) return null;
+
+                var base64 = (c.GetString() ?? "").Replace("\n", "").Replace("\r", "");
+                return Convert.FromBase64String(base64);
+            }
+            catch { return null; }
+        }
+    }
+
+    /// <summary>Список имён файлов в папке репозитория.</summary>
+    public List<string> СписокФайлов(string папкаВРепо)
+    {
+        var список = new List<string>();
+        if (!Включена) return список;
+        lock (_блок)
+        {
+            try
+            {
+                using var get = _http.GetAsync(Адрес(папкаВРепо) + "?ref=" + Uri.EscapeDataString(_ветка)).GetAwaiter().GetResult();
+                if (!get.IsSuccessStatusCode) return список;
+
+                using var док = JsonDocument.Parse(get.Content.ReadAsStringAsync().GetAwaiter().GetResult());
+                if (док.RootElement.ValueKind != JsonValueKind.Array) return список;
+
+                foreach (var э in док.RootElement.EnumerateArray())
+                {
+                    if (э.TryGetProperty("name", out var н) && э.TryGetProperty("type", out var т) && т.GetString() == "file")
+                        список.Add(н.GetString() ?? "");
+                }
+            }
+            catch { }
+        }
+        return список;
+    }
 }
